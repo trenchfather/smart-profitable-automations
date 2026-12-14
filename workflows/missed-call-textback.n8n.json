@@ -1,0 +1,72 @@
+{
+  "name": "Missed Call Text-Back",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "missed-call",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-1",
+      "name": "Twilio Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.CallStatus}}",
+              "operation": "equal",
+              "value2": "no-answer"
+            }
+          ]
+        }
+      },
+      "id": "if-1",
+      "name": "Is Missed Call?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const from = $input.item.json.From || $input.item.json.from;\nconst business = 'YOUR_BUSINESS_NAME';\nconst booking = 'https://your-booking-link.com';\nreturn {\n  json: {\n    to: from,\n    message: `Hey, we just missed your call. We'll ring you back shortly, or book online here: ${booking} — ${business}`\n  }\n};"
+      },
+      "id": "code-1",
+      "name": "Build SMS",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 280]
+    },
+    {
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{$json.to}}",
+        "message": "={{$json.message}}"
+      },
+      "id": "twilio-1",
+      "name": "Send SMS",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [900, 280]
+    }
+  ],
+  "connections": {
+    "Twilio Webhook": {
+      "main": [[{"node": "Is Missed Call?", "type": "main", "index": 0}]]
+    },
+    "Is Missed Call?": {
+      "main": [[{"node": "Build SMS", "type": "main", "index": 0}]]
+    },
+    "Build SMS": {
+      "main": [[{"node": "Send SMS", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "1"
+}
